@@ -1,157 +1,49 @@
-# 🚗 Arduino Akıllı Otopark Sistemi
+# Arduino Parking Gate
 
-<p align="center">
-  <img src="https://i.imgur.com/NFAIiG4.png" alt="Otopark Sistemi - Görsel 1" width="45%" />
-  &nbsp;&nbsp;
-  <img src="https://i.imgur.com/c4Su6fs.png" alt="Otopark Sistemi - Görsel 2" width="45%" />
+A parking barrier that counts cars. Ultrasonic sensors detect cars going in and out, a servo opens the gate, and an LCD shows how full the lot is.
+
+<p>
+  <img src="https://i.imgur.com/NFAIiG4.png" alt="Wiring diagram 1" width="45%" />
+  <img src="https://i.imgur.com/c4Su6fs.png" alt="Wiring diagram 2" width="45%" />
 </p>
 
-> Fritzing çizimleri yukarıdaki gibidir. 
+Wiring diagrams made with Fritzing.
 
----
+## Parts
 
-Arduino tabanlı **akıllı otopark bariyer sistemi**. Ultrasonik sensörler araç giriş-çıkışını algılar, servo motor bariyeri kontrol eder ve I2C Lehimli LCD ekranda doluluk oranını gösterir.
-
----
-
-## 🧰 Malzemeler
-
-| Bileşen | Adet |
-|---------|:----:|
+| Part | Qty |
+|:--|:--:|
 | Arduino Uno R3 | 1 |
-| HC-SR04 Ultrasonik Sensör | 3 |
-| SG90 Servo Motor | 1 |
-| 16x2 I2C Lehimli LCD Ekran | 1 |
-| Breadboard | 1 |
-| Jumper Kablolar | Çok sayıda :) |
+| HC-SR04 ultrasonic sensor | 3 |
+| SG90 servo | 1 |
+| 16x2 LCD with I2C module | 1 |
+| Breadboard and jumper wires | |
 
----
+## Wiring
 
-## 🔌 Devre Bağlantıları
+All VCC pins go to the breadboard `+` rail (Arduino 5V), all GND pins to the `−` rail (Arduino GND).
 
-### 🔋 Güç Dağıtımı
+| Component | Placement | Pins |
+|:--|:--|:--|
+| Sensor 1 | Before the gate (entry) | TRIG → D2, ECHO → D3 |
+| Sensor 2 | In line with the gate | TRIG → D4, ECHO → D5 |
+| Sensor 3 | After sensor 2 (exit) | TRIG → D6, ECHO → D7 |
+| Servo | Gate arm | Signal → D9 |
+| LCD (I2C) | | SDA → A4, SCL → A5 |
 
-```id="guc"
-Arduino 5V  → Breadboard +
-Arduino GND → Breadboard -
-```
+## How it works
 
-### 📡 Ultrasonik Sensörler
+**Entry:** sensor 1 sees a car, the gate opens, sensor 2 sees it pass, the count goes up by one and the gate closes.
 
-> Her sensöre karışmaması için ID verdim.
+**Exit:** sensor 3 sees a car, the gate opens, the car leaves, the count goes down by one and the gate closes.
 
-<details open>
-<summary><strong>Sensör 1</strong> — Bariyerden önce konumlandırılmalı</summary>
+The LCD shows `count / 20`. When the lot is full (20 / 20), the gate does not open for entering cars.
 
-```id="s1"
-VCC  → +
-GND  → -
-TRIG → D2
-ECHO → D3
-```
-</details>
+## Setup
 
-<details open>
-<summary><strong>Sensör 2</strong> — Bariyer ile aynı hizadada olmalı. </summary>
+1. Wire everything as in the table above.
+2. In Arduino IDE, install the `LiquidCrystal_I2C` and `Servo` libraries.
+3. Upload `otopark.ino`.
+4. Test by holding your hand in front of sensor 1: the gate should open. Then hold it in front of sensor 2: the count should go up and the gate should close.
 
-```id="s2"
-VCC  → +
-GND  → -
-TRIG → D4
-ECHO → D5
-```
-</details>
-
-<details open>
-<summary><strong>Sensör 3</strong> — 2. sensörden sonra (araç çıkışı için)</summary>
-
-```id="s3"
-VCC  → +
-GND  → -
-TRIG → D6
-ECHO → D7
-```
-</details>
-
-### ⚙️ Servo Motor
-
-> Bariyeri kartondan veya plastik bir malzemeden kendiniz yapabilirsiniz.
-
-```id="servo"
-Sinyal (Sarı)    → D9
-VCC (Kırmızı)    → +
-GND (Kahverengi) → -
-```
-
-### 🖥️ I2C LCD Ekran
-
-```id="lcd"
-VCC → +
-GND → -
-SDA → A4
-SCL → A5
-```
-
----
-
-## ⚙️ Sistem Mantığı
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### 🟢 Giriş
-
-1. Sensör 1 aracı algılar
-2. Bariyer açılır
-3. Sensör 2 aracı algılar
-4. Araç sayısı **+1** artar
-5. Bariyer kapanır
-
-</td>
-<td width="50%" valign="top">
-
-### 🔴 Çıkış
-
-1. Sensör 3 aracı algılar
-2. Bariyer açılır
-3. Araç çıkış yapar
-4. Araç sayısı **−1** azalır
-5. Bariyer kapanır
-
-</td>
-</tr>
-</table>
-
----
-
-## 📊 LCD Ekran
-
-> ⚠️ **20 / 20** fullendiğinde bariyer açılmayacaktır.
-
-```id="lcdg"
-X / 20
-```
-
-**Örnek:**
-
-```id="lcdg2"
-12 / 20
-```
-
----
-
-## 🛠️ Kurulum
-
-**1.** Tüm bağlantıları yukarıdaki şemaya göre yapın. *(breadboard kullanmanız işinizi kolaylaştıracaktır.)*
-
-**2.** Aşağıdaki kütüphaneleri Arduino IDE'nin **Library** kısmından yükleyin:
-
-- `LiquidCrystal_I2C`
-- `Servo`
-
-**3.** Arduino kodunu **Arduino IDE** üzerinden yükleyin.
-
-**4.** Sistemi çalıştırın.
-
-**5.** Elinizi önce **1. sensöre** götürerek test edin, bariyer açılmalı. Ardından **2. sensöre** götürün, LCD ekranda sayı **+1** artmalı ve bariyer kapanmalı. Çalışmıyorsa bağlantı şemasını tekrar kontrol edin.
+The gate arm can be cut from cardboard or thin plastic.
